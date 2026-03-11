@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDUNEST — Dictation Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --red: #e63946;
+  --red-hover: #c62d39;
+  --red-dim: #fce8ea;
+  --green: #22a55b;
+  --green-dim: #e6f7ee;
+  --orange: #f59e0b;
+  --orange-dim: #fef3c7;
+  --blue: #3b82f6;
+  --blue-dim: #dbeafe;
+  --gray-50: #f9fafb;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-300: #d1d5db;
+  --gray-400: #9ca3af;
+  --gray-500: #6b7280;
+  --gray-600: #4b5563;
+  --gray-800: #1f2937;
+  --shadow: 0 4px 24px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,0.13);
+  --radius: 10px;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: linear-gradient(135deg, #fff 0%, #fef2f2 50%, #fff 100%);
+  min-height: 100vh;
+  color: var(--gray-800);
+  overflow: hidden;
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--red); }
+
+/* ===== WELCOME SCREEN ===== */
+#welcome-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #fff 0%, #fef2f2 50%, #fff 100%);
+}
+
+.welcome-card {
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  padding: 48px 44px 40px;
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+  animation: cardIn 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.logo-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
+.logo-wrap img { height: 40px; width: auto; }
+.brand-name { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; color: var(--gray-800); letter-spacing: -0.5px; }
+.brand-subtitle { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--gray-400); font-weight: 500; margin-bottom: 32px; }
+
+.welcome-card h2 { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--gray-800); margin-bottom: 8px; }
+.welcome-card p.desc { font-size: 14px; color: var(--gray-600); margin-bottom: 24px; line-height: 1.5; }
+
+.input-wrap { position: relative; margin-bottom: 12px; }
+.input-wrap input {
+  width: 100%;
+  border: 2px solid var(--gray-200);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-family: 'DM Sans', sans-serif;
+  color: var(--gray-800);
+  transition: border-color 0.15s;
+  outline: none;
+}
+.input-wrap input:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(230,57,70,0.1); }
+.input-wrap input.error-border { border-color: var(--red); }
+.error-msg { color: var(--red); font-size: 13px; margin-bottom: 12px; display: none; text-align: left; }
+
+.btn-start {
+  width: 100%;
+  background: var(--red);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  margin-top: 4px;
+}
+.btn-start:hover { background: var(--red-hover); }
+.btn-start:active { transform: scale(0.98); }
+
+.instructions-box {
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
+  padding: 14px 16px;
+  text-align: left;
+  margin-bottom: 20px;
+}
+.instructions-box h4 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--red);
+  margin-bottom: 8px;
+}
+.instructions-box li {
+  font-size: 13px;
+  color: var(--gray-600);
+  margin-bottom: 4px;
+  margin-left: 16px;
+  line-height: 1.5;
+}
+
+/* ===== MAIN PRACTICE SCREEN ===== */
+#practice-screen {
+  display: none;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+}
+
+/* TOP BAR */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border-bottom: 1px solid var(--gray-200);
+  padding: 10px 20px;
+  flex-shrink: 0;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.top-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.top-bar-left img { height: 28px; width: auto; }
+.top-bar-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gray-800);
+}
+.top-bar-sep {
+  width: 1px; height: 22px; background: var(--gray-200);
+}
+.top-bar-student {
+  font-size: 13px; font-weight: 600; color: var(--gray-600);
+}
+
+.top-bar-right {
+  display: flex; align-items: center; gap: 14px;
+}
+
+.timer-display {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gray-800);
+  background: var(--gray-100);
+  padding: 6px 14px;
+  border-radius: 8px;
+  display: flex; align-items: center; gap: 8px;
+}
+.timer-display.paused { color: var(--gray-400); }
+.timer-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green);
+  animation: pulse 1.5s infinite;
+}
+.timer-display.paused .timer-dot {
+  background: var(--red);
+  animation: none;
+}
+@keyframes pulse {
+  0%,100% { opacity:1; } 50% { opacity:0.3; }
+}
+
+.violation-badge {
+  font-size: 12px; font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: var(--red-dim);
+  color: var(--red);
+  transition: all 0.2s;
+}
+.violation-badge.zero {
+  background: var(--gray-100);
+  color: var(--gray-400);
+}
+
+.btn-submit-top {
+  background: var(--red);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 22px;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn-submit-top:hover { background: var(--red-hover); }
+.btn-submit-top:active { transform: scale(0.97); }
+
+/* ===== SPLIT VIEW ===== */
+.split-container {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+.panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.panel-left {
+  border-right: 2px solid var(--gray-200);
+}
+
+.panel-header {
+  padding: 12px 20px;
+  background: var(--gray-50);
+  border-bottom: 1px solid var(--gray-200);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.panel-header-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--gray-500);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel-header-title .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.dot-transcript { background: var(--blue); }
+.dot-answer { background: var(--green); }
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+/* Transcript styling */
+.transcript-text {
+  font-size: 15px;
+  line-height: 1.95;
+  color: var(--gray-800);
+  white-space: pre-wrap;
+  font-family: 'DM Sans', sans-serif;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.transcript-text p {
+  margin-bottom: 16px;
+}
+
+/* Right panel: answer area + error table */
+.right-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.answer-area-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  position: relative;
+}
+
+#studentAnswer {
+  width: 100%;
+  min-height: 200px;
+  height: 100%;
+  border: none;
+  outline: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.95;
+  color: var(--gray-800);
+  resize: none;
+  background: transparent;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#studentAnswer::placeholder {
+  color: var(--gray-400);
+}
+#studentAnswer:disabled {
+  background: var(--gray-50);
+  color: var(--gray-400);
+}
+
+.word-count-float {
+  position: sticky;
+  bottom: 0;
+  text-align: right;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-400);
+  background: linear-gradient(transparent, #fff 40%);
+  pointer-events: none;
+}
+
+/* ===== ERROR CORRECTION TABLE ===== */
+.error-table-section {
+  flex-shrink: 0;
+  border-top: 2px solid var(--gray-200);
+  background: var(--gray-50);
+  max-height: 45%;
+  display: flex;
+  flex-direction: column;
+}
+
+.error-table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  background: var(--gray-100);
+  border-bottom: 1px solid var(--gray-200);
+  flex-shrink: 0;
+}
+.error-table-header h3 {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--red);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.error-count-badge {
+  background: var(--red-dim);
+  color: var(--red);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 12px;
+}
+
+.btn-add-row {
+  background: var(--red);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: background 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.btn-add-row:hover { background: var(--red-hover); }
+
+.error-table-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0;
+}
+
+table.error-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+table.error-table thead th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  padding: 10px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--gray-500);
+  text-align: left;
+  border-bottom: 2px solid var(--gray-200);
+  z-index: 1;
+}
+table.error-table thead th:nth-child(1) { width: 36px; text-align: center; }
+table.error-table thead th:nth-child(2) { color: var(--red); }
+table.error-table thead th:nth-child(3) { color: var(--green); }
+table.error-table thead th:nth-child(4) { color: var(--orange); }
+table.error-table thead th:last-child { width: 40px; text-align: center; }
+
+table.error-table tbody tr {
+  border-bottom: 1px solid var(--gray-200);
+  transition: background 0.15s;
+}
+table.error-table tbody tr:hover { background: #fff; }
+
+table.error-table td {
+  padding: 6px 10px;
+  vertical-align: middle;
+}
+table.error-table td:first-child {
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-400);
+}
+
+table.error-table input {
+  width: 100%;
+  border: 1.5px solid var(--gray-200);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  color: var(--gray-800);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  background: #fff;
+}
+table.error-table input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(59,130,246,0.12);
+}
+table.error-table input.mistake-input:focus { border-color: var(--red); box-shadow: 0 0 0 2px rgba(230,57,70,0.1); }
+table.error-table input.correct-input:focus { border-color: var(--green); box-shadow: 0 0 0 2px rgba(34,165,91,0.1); }
+table.error-table input.spelling-input:focus { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(245,158,11,0.1); }
+
+.btn-remove-row {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--gray-400);
+  transition: color 0.15s;
+  padding: 4px;
+  border-radius: 4px;
+}
+.btn-remove-row:hover { color: var(--red); background: var(--red-dim); }
+
+/* ===== RESIZE HANDLE ===== */
+.resize-handle {
+  width: 6px;
+  cursor: col-resize;
+  background: var(--gray-200);
+  transition: background 0.2s;
+  flex-shrink: 0;
+  position: relative;
+}
+.resize-handle:hover, .resize-handle.active {
+  background: var(--red);
+}
+.resize-handle::after {
+  content: '⋮';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--gray-400);
+  font-size: 14px;
+}
+.resize-handle:hover::after, .resize-handle.active::after {
+  color: #fff;
+}
+
+/* ===== VIOLATION OVERLAY ===== */
+#violation-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.82);
+  backdrop-filter: blur(10px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.overlay-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 40px 36px;
+  width: 90%;
+  max-width: 400px;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  animation: cardIn 0.35s ease;
+}
+.overlay-icon {
+  width: 56px; height: 56px;
+  background: var(--red-dim);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 14px;
+  font-size: 1.6rem;
+}
+.overlay-title {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--gray-800);
+  margin-bottom: 8px;
+}
+.overlay-msg {
+  font-size: 14px;
+  color: var(--gray-600);
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+.overlay-viol-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--orange);
+  margin-bottom: 20px;
+}
+.btn-continue {
+  width: 100%;
+  background: var(--red);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.btn-continue:hover { background: var(--red-hover); }
+
+/* ===== SUBMIT MODAL ===== */
+#submit-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+.modal-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 36px;
+  width: 90%;
+  max-width: 400px;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  animation: cardIn 0.3s ease;
+}
+.modal-card h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  margin-bottom: 10px;
+}
+.modal-card p {
+  font-size: 14px;
+  color: var(--gray-600);
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+.modal-viol {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--orange);
+  margin-bottom: 20px;
+}
+.modal-actions {
+  display: flex; gap: 10px;
+}
+.modal-actions button {
+  flex: 1;
+  padding: 11px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+}
+.btn-cancel {
+  background: var(--gray-100);
+  color: var(--gray-600);
+}
+.btn-cancel:hover { background: var(--gray-200); }
+.btn-confirm-submit {
+  background: var(--red);
+  color: #fff;
+}
+.btn-confirm-submit:hover { background: var(--red-hover); }
+
+/* ===== RESULT SCREEN ===== */
+#result-screen {
+  display: none;
+  min-height: 100vh;
+  align-items: flex-start;
+  justify-content: center;
+  background: linear-gradient(135deg, #fff 0%, #fef2f2 50%, #fff 100%);
+  overflow-y: auto;
+  padding: 40px 20px;
+}
+
+.result-card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 700px;
+  overflow: hidden;
+  animation: cardIn 0.5s ease;
+}
+.result-card-header {
+  background: var(--red);
+  padding: 24px 32px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.result-card-header img { height: 32px; width: auto; filter: brightness(10); }
+.result-card-header .brand { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; color: #fff; }
+.result-card-header .sub { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.75); }
+
+.result-body { padding: 28px 32px; }
+
+.success-banner {
+  background: var(--green-dim);
+  border: 1px solid var(--green);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+  margin-bottom: 20px;
+  display: none;
+}
+
+.result-meta {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.result-meta .meta-item {
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--gray-600);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.result-meta .meta-item strong { color: var(--gray-800); }
+
+.result-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--gray-500);
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.result-answer-box {
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 20px;
+  max-height: 200px;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  color: var(--gray-800);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.result-errors-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+.result-errors-table th {
+  background: var(--gray-100);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--gray-500);
+  border-bottom: 2px solid var(--gray-200);
+}
+.result-errors-table th:nth-child(1) { width: 32px; text-align: center; }
+.result-errors-table td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--gray-200);
+}
+.result-errors-table td:first-child {
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  color: var(--gray-400);
+  font-size: 12px;
+}
+.result-errors-table .cell-mistake { color: var(--red); font-weight: 600; }
+.result-errors-table .cell-correct { color: var(--green); font-weight: 600; }
+.result-errors-table .cell-spelling { color: var(--orange); font-weight: 600; }
+
+.result-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.result-actions button, .result-actions a {
+  flex: 1;
+  min-width: 140px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  display: inline-block;
+  border: none;
+  transition: all 0.15s;
+}
+.btn-copy-result {
+  background: var(--gray-100);
+  color: var(--gray-800);
+  border: 1px solid var(--gray-200) !important;
+}
+.btn-copy-result:hover { background: var(--gray-200); }
+.btn-dl-pdf {
+  background: var(--red);
+  color: #fff;
+}
+.btn-dl-pdf:hover { background: var(--red-hover); }
+.btn-telegram {
+  background: #229ED9;
+  color: #fff;
+}
+.btn-telegram:hover { background: #1a8ac2; }
+
+/* ===== MOBILE ===== */
+@media (max-width: 768px) {
+  .split-container { flex-direction: column; }
+  .panel-left { border-right: none; border-bottom: 2px solid var(--gray-200); max-height: 40vh; }
+  .resize-handle { display: none; }
+  .top-bar { padding: 8px 12px; }
+  .top-bar-brand { font-size: 14px; }
+  .top-bar-sep { display: none; }
+  .welcome-card { padding: 32px 24px; }
+  .result-meta { grid-template-columns: 1fr; }
+  .result-body { padding: 20px; }
+  .result-actions { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== WELCOME SCREEN ===== -->
+<div id="welcome-screen">
+  <div class="welcome-card">
+    <div class="logo-wrap">
+      <img src="https://i.ibb.co/WWYjsWTh/image.png" alt="EDUNEST" onerror="this.style.display='none'">
+      <span class="brand-name">EDUNEST</span>
+    </div>
+    <div class="brand-subtitle">Dictation Check</div>
+
+    <h2>Check Your Dictation</h2>
+    <p class="desc">Compare your dictation answer with the transcript, identify mistakes, and correct them.</p>
+
+    <div class="instructions-box">
+      <h4>Instructions</h4>
+      <li>Open your dictation PDF and copy your answer</li>
+      <li>Paste your answer in the right panel</li>
+      <li>Compare with the transcript on the left</li>
+      <li>Fill in your mistakes in the correction table</li>
+      <li>Submit when done to download your report</li>
+    </div>
+
+    <div class="input-wrap">
+      <input type="text" id="student-name-input" placeholder="Enter your full name" autocomplete="off" autocorrect="off" spellcheck="false">
+    </div>
+    <div class="error-msg" id="name-error">Please enter your name to continue.</div>
+
+    <button class="btn-start" onclick="startCheck()">Start Dictation Check</button>
+  </div>
+</div>
+
+<!-- ===== PRACTICE SCREEN ===== -->
+<div id="practice-screen">
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <img src="https://i.ibb.co/WWYjsWTh/image.png" alt="Logo" onerror="this.style.display='none'">
+      <span class="top-bar-brand">EDUNEST</span>
+      <div class="top-bar-sep"></div>
+      <span class="top-bar-student" id="top-student-name">—</span>
+    </div>
+    <div class="top-bar-right">
+      <div class="timer-display" id="timer-display">
+        <div class="timer-dot"></div>
+        <span id="timer-text">00:00</span>
+      </div>
+      <div class="violation-badge zero" id="top-violation-badge">⚠ 0</div>
+      <button class="btn-submit-top" onclick="openSubmitModal()">Submit</button>
+    </div>
+  </div>
+
+  <!-- Split View -->
+  <div class="split-container">
+    <!-- Left: Transcript -->
+    <div class="panel panel-left" id="panel-left">
+      <div class="panel-header">
+        <div class="panel-header-title">
+          <span class="dot dot-transcript"></span>
+          Original Transcript
+        </div>
+        <span style="font-size:12px;color:var(--gray-400);font-weight:600;">READ ONLY</span>
+      </div>
+      <div class="panel-body" id="transcript-pane">
+        <div class="transcript-text" id="transcript-content"></div>
+      </div>
+    </div>
+
+    <!-- Resize Handle -->
+    <div class="resize-handle" id="resize-handle"></div>
+
+    <!-- Right: Student Answer + Error Table -->
+    <div class="panel" id="panel-right">
+      <div class="panel-header">
+        <div class="panel-header-title">
+          <span class="dot dot-answer"></span>
+          Your Answer
+        </div>
+        <span class="word-count-badge" id="word-count-badge" style="font-size:12px;color:var(--gray-400);font-weight:600;">0 words</span>
+      </div>
+      <div class="right-content">
+        <div class="answer-area-wrap">
+          <textarea id="studentAnswer" placeholder="Paste your dictation answer here...&#10;&#10;Copy from your dictation PDF and paste it in this area, then compare with the transcript on the left."></textarea>
+        </div>
+
+        <!-- Error Correction Table -->
+        <div class="error-table-section">
+          <div class="error-table-header">
+            <h3>
+              ✏️ Error Correction
+              <span class="error-count-badge" id="error-count-badge">0</span>
+            </h3>
+            <button class="btn-add-row" onclick="addErrorRow()">
+              + Add Row
+            </button>
+          </div>
+          <div class="error-table-wrap">
+            <table class="error-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>❌ Your Mistake</th>
+                  <th>✅ Correct Form</th>
+                  <th>📝 Misspelled Words</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="error-table-body">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== VIOLATION OVERLAY ===== -->
+<div id="violation-overlay">
+  <div class="overlay-card">
+    <div class="overlay-icon" id="overlay-icon">⚠️</div>
+    <div class="overlay-title" id="overlay-title">Practice Paused</div>
+    <div class="overlay-msg" id="overlay-msg">You left the practice window. The timer has been paused. Please stay focused on the task.</div>
+    <div class="overlay-viol-count" id="overlay-viol-count">Tab switches / focus losses: 0 time(s)</div>
+    <button class="btn-continue" onclick="resumePractice()">Continue</button>
+  </div>
+</div>
+
+<!-- ===== SUBMIT MODAL ===== -->
+<div id="submit-modal">
+  <div class="modal-card">
+    <h3>Submit Your Work?</h3>
+    <p>Make sure you've completed all error corrections before submitting. This action cannot be undone.</p>
+    <div class="modal-viol" id="modal-viol-text">Tab switches: 0</div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm-submit" onclick="confirmSubmit()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RESULT SCREEN ===== -->
+<div id="result-screen">
+  <div class="result-card">
+    <div class="result-card-header">
+      <img src="https://i.ibb.co/WWYjsWTh/image.png" alt="EDUNEST" onerror="this.style.display='none'">
+      <div>
+        <div class="brand">EDUNEST</div>
+        <div class="sub">Dictation Check — Report</div>
+      </div>
+    </div>
+    <div class="result-body">
+      <div class="success-banner" id="success-banner">✓ Your report has been automatically downloaded.</div>
+
+      <div class="result-meta">
+        <div class="meta-item"><span>👤</span> <strong id="res-name">—</strong></div>
+        <div class="meta-item"><span>📅</span> <strong id="res-date">—</strong></div>
+        <div class="meta-item"><span>⏱</span> <strong id="res-time">—</strong></div>
+        <div class="meta-item"><span>⚠</span> <strong id="res-violations">—</strong></div>
+      </div>
+
+      <div class="result-section-title">Your Answer</div>
+      <div class="result-answer-box" id="res-answer">—</div>
+
+      <div class="result-section-title">Error Corrections (<span id="res-error-count">0</span>)</div>
+      <table class="result-errors-table" id="res-errors-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Your Mistake</th>
+            <th>Correct Form</th>
+            <th>Misspelled Words</th>
+          </tr>
+        </thead>
+        <tbody id="res-errors-body"></tbody>
+      </table>
+
+      <div class="result-actions">
+        <button class="btn-copy-result" id="copy-btn" onclick="copyResults()">📋 Copy Report</button>
+        <button class="btn-dl-pdf" onclick="generatePDF()">⬇ Download PDF</button>
+        <a href="https://t.me/toxirov_teacher" target="_blank" class="btn-telegram">✈ Contact Teacher</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== TRANSCRIPT =====
+const TRANSCRIPT = `Today I want to tell you three stories from my life. That's it. No big deal. Just three stories.
+
+The first story is about connecting the dots.
+
+I dropped out of Reed College after the first 6 months, but then stayed around as a drop-in for another 18 months or so before I really quit. So why did I drop out?
+
+It started before I was born. My biological mother was a young, unwed graduate student, and she decided to put me up for adoption. She felt very strongly that I should be adopted by college graduates, so everything was all set for me to be adopted at birth by a lawyer and his wife. Except that when I popped out, they decided at the last minute that they really wanted a girl. So my parents, who were on a waiting list, got a call in the middle of the night asking: "We have an unexpected baby boy; do you want him?" They said: "Of course."
+
+My biological mother later found out that my mother had never graduated from college and that my father had never graduated from high school. She refused to sign the final adoption papers. She only relented a few months later when my parents promised that I would go to college. This was the start in my life.
+
+And 17 years later I did go to college. But I naively chose a college that was almost as expensive as Stanford, and all of my working-class parents' savings were being spent on my college tuition. After six months, I couldn't see the value in it. I had no idea what I wanted to do with my life and no idea how college was going to help me figure it out. And here I was spending all of the money my parents had saved their entire life. So I decided to drop out and trust that it would all work out OK. It was pretty scary at the time, but looking back it was one of the best decisions I ever made.
+
+The minute I dropped out I could stop taking the required classes that didn't interest me, and begin dropping in on the ones that looked interesting. It wasn't all romantic. I didn't have a dorm room, so I slept on the floor in friends' rooms, I returned coke bottles for the 5 cent deposits to buy food with, and I would walk the 7 miles across town every Sunday night to get one good meal a week at the Hare Krishna temple. I loved it. And much of what I stumbled into by following my curiosity and intuition turned out to be priceless later on.
+
+Let me give you one example: Reed College at that time offered perhaps the best calligraphy instruction in the country. Throughout the campus, every poster, every label on every drawer, was beautifully hand calligraphed. Because I had dropped out and didn't have to take the normal classes, I decided to take a calligraphy class to learn how to do this. I learned about serif and san serif typefaces, about varying the amount of space between different letter combinations, about what makes great typography great. It was beautiful, historical, artistically subtle in a way that science can't capture, and I found it fascinating.
+
+None of this had even a hope of any practical application in my life. But ten years later, when we were designing the first Macintosh computer, it all came back to me. And we designed it all into the Mac. It was the first computer with beautiful typography. If I had never dropped in on that single course in college, the Mac would have never had multiple typefaces or proportionally spaced fonts. And since Windows just copied the Mac, it's likely that no personal computer would have them. If I had never dropped out, I would have never dropped in on this calligraphy class, and personal computers might not have the wonderful typography that they do.
+
+Of course it was impossible to connect the dots looking forward when I was in college. But it was very, very clear looking backwards ten years later. Again, you can't connect the dots looking forward; you can only connect them looking backwards. So you have to trust that the dots will somehow connect in your future. You have to trust in something, your gut, destiny, life, karma, whatever. Believing that the dots will connect down the road will give you the confidence to follow your heart, even when it leads you off the well-worn path, and that will make all the difference.`;
+
+// ===== STATE =====
+let studentName = '';
+let timerSeconds = 0;
+let timerInterval = null;
+let timerRunning = false;
+let violations = 0;
+let overlayShown = false;
+let submitted = false;
+let finalDate = '';
+let errorRowId = 0;
+
+// ===== WELCOME =====
+document.getElementById('student-name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startCheck();
+});
+
+function startCheck() {
+  const input = document.getElementById('student-name-input');
+  const errMsg = document.getElementById('name-error');
+  if (!input.value.trim()) {
+    input.classList.add('error-border');
+    errMsg.style.display = 'block';
+    return;
+  }
+  input.classList.remove('error-border');
+  errMsg.style.display = 'none';
+  studentName = input.value.trim();
+  document.getElementById('top-student-name').textContent = studentName;
+
+  // Load transcript
+  document.getElementById('transcript-content').innerHTML = TRANSCRIPT.split('\n\n').map(p => `<p>${p}</p>`).join('');
+
+  // Add initial error rows
+  for (let i = 0; i < 3; i++) addErrorRow();
+
+  document.getElementById('welcome-screen').style.display = 'none';
+  document.getElementById('practice-screen').style.display = 'flex';
+  requestFullscreen();
+}
+
+// ===== FULLSCREEN =====
+function requestFullscreen() {
+  const el = document.documentElement;
+  if (el.requestFullscreen) el.requestFullscreen();
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  else if (el.mozRequestFullScreen) el.mozRequestFullScreen();
+  else startTimer();
+}
+
+document.addEventListener('fullscreenchange', onFullscreenChange);
+document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+document.addEventListener('mozfullscreenchange', onFullscreenChange);
+
+function isFullscreen() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
+}
+
+let firstFullscreen = true;
+document.addEventListener('fullscreenchange', () => {
+  if (firstFullscreen && isFullscreen()) {
+    firstFullscreen = false;
+    startTimer();
+  }
+});
+
+function onFullscreenChange() {
+  if (submitted) return;
+  if (!isFullscreen()) {
+    if (!overlayShown) {
+      violations++;
+      updateViolationBadge();
+      showOverlay('fullscreen');
+    }
+  } else {
+    if (!timerRunning && !overlayShown) {
+      startTimer();
+    }
+  }
+}
+
+// ===== VISIBILITY / FOCUS =====
+document.addEventListener('visibilitychange', () => {
+  if (submitted) return;
+  if (document.hidden && !overlayShown) {
+    violations++;
+    updateViolationBadge();
+    showOverlay('tab');
+  }
+});
+
+window.addEventListener('blur', () => {
+  if (submitted) return;
+  if (!overlayShown) {
+    violations++;
+    updateViolationBadge();
+    showOverlay('blur');
+  }
+});
+
+function showOverlay(type) {
+  if (overlayShown) return;
+  overlayShown = true;
+  pauseTimer();
+  const icon = document.getElementById('overlay-icon');
+  const title = document.getElementById('overlay-title');
+  const msg = document.getElementById('overlay-msg');
+
+  if (type === 'fullscreen') {
+    icon.textContent = '🖥️';
+    title.textContent = 'Full Screen Required';
+    msg.textContent = 'This check must be completed in full-screen mode. Your timer has been paused. Click Continue to resume.';
+  } else {
+    icon.textContent = '⚠️';
+    title.textContent = 'Session Paused';
+    msg.textContent = 'You left the practice window. The timer has been paused. Please stay focused on the task.';
+  }
+  document.getElementById('overlay-viol-count').textContent = `Tab switches / focus losses: ${violations} time(s)`;
+  document.getElementById('violation-overlay').style.display = 'flex';
+}
+
+function resumePractice() {
+  document.getElementById('violation-overlay').style.display = 'none';
+  overlayShown = false;
+  if (!isFullscreen()) {
+    requestFullscreen();
+    setTimeout(() => { if (!timerRunning) startTimer(); }, 600);
+  } else {
+    startTimer();
+  }
+}
+
+// ===== TIMER =====
+function startTimer() {
+  if (timerRunning) return;
+  timerRunning = true;
+  document.getElementById('timer-display').classList.remove('paused');
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function pauseTimer() {
+  if (!timerRunning) return;
+  timerRunning = false;
+  clearInterval(timerInterval);
+  timerInterval = null;
+  document.getElementById('timer-display').classList.add('paused');
+}
+
+function stopTimer() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+  timerInterval = null;
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+  const s = (timerSeconds % 60).toString().padStart(2, '0');
+  document.getElementById('timer-text').textContent = `${m}:${s}`;
+}
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}m ${s}s`;
+}
+
+// ===== VIOLATION BADGE =====
+function updateViolationBadge() {
+  const badge = document.getElementById('top-violation-badge');
+  badge.textContent = `⚠ ${violations}`;
+  badge.classList.toggle('zero', violations === 0);
+}
+
+// ===== WORD COUNT =====
+document.getElementById('studentAnswer').addEventListener('input', function() {
+  const text = this.value.trim();
+  const words = text ? text.split(/\s+/).length : 0;
+  document.getElementById('word-count-badge').textContent = words + ' words';
+});
+
+// ===== ERROR TABLE =====
+function addErrorRow() {
+  errorRowId++;
+  const tbody = document.getElementById('error-table-body');
+  const tr = document.createElement('tr');
+  tr.id = `error-row-${errorRowId}`;
+  tr.innerHTML = `
+    <td>${tbody.children.length + 1}</td>
+    <td><input type="text" class="mistake-input" placeholder="e.g. writed" data-col="mistake"></td>
+    <td><input type="text" class="correct-input" placeholder="e.g. wrote" data-col="correct"></td>
+    <td><input type="text" class="spelling-input" placeholder="e.g. calligraphy" data-col="spelling"></td>
+    <td><button class="btn-remove-row" onclick="removeErrorRow('error-row-${errorRowId}')">×</button></td>
+  `;
+  tbody.appendChild(tr);
+  updateErrorCount();
+}
+
+function removeErrorRow(id) {
+  const row = document.getElementById(id);
+  if (row) row.remove();
+  renumberRows();
+  updateErrorCount();
+}
+
+function renumberRows() {
+  const rows = document.querySelectorAll('#error-table-body tr');
+  rows.forEach((row, i) => {
+    row.children[0].textContent = i + 1;
+  });
+}
+
+function updateErrorCount() {
+  const rows = document.querySelectorAll('#error-table-body tr');
+  let filled = 0;
+  rows.forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const hasVal = Array.from(inputs).some(inp => inp.value.trim());
+    if (hasVal) filled++;
+  });
+  document.getElementById('error-count-badge').textContent = filled;
+}
+
+// Track input changes for count
+document.getElementById('error-table-body').addEventListener('input', updateErrorCount);
+
+function getErrorData() {
+  const rows = document.querySelectorAll('#error-table-body tr');
+  const data = [];
+  rows.forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const mistake = inputs[0].value.trim();
+    const correct = inputs[1].value.trim();
+    const spelling = inputs[2].value.trim();
+    if (mistake || correct || spelling) {
+      data.push({ mistake, correct, spelling });
+    }
+  });
+  return data;
+}
+
+// ===== RESIZE HANDLE =====
+const resizeHandle = document.getElementById('resize-handle');
+const panelLeft = document.getElementById('panel-left');
+const panelRight = document.getElementById('panel-right');
+let isResizing = false;
+
+resizeHandle.addEventListener('mousedown', (e) => {
+  isResizing = true;
+  resizeHandle.classList.add('active');
+  document.body.style.cursor = 'col-resize';
+  document.body.style.userSelect = 'none';
+  e.preventDefault();
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (!isResizing) return;
+  const container = document.querySelector('.split-container');
+  const rect = container.getBoundingClientRect();
+  const pct = ((e.clientX - rect.left) / rect.width) * 100;
+  const clamped = Math.max(25, Math.min(75, pct));
+  panelLeft.style.flex = 'none';
+  panelLeft.style.width = clamped + '%';
+  panelRight.style.flex = '1';
+});
+
+document.addEventListener('mouseup', () => {
+  if (isResizing) {
+    isResizing = false;
+    resizeHandle.classList.remove('active');
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  }
+});
+
+// ===== SUBMIT FLOW =====
+function openSubmitModal() {
+  document.getElementById('modal-viol-text').textContent = `Tab switches / focus losses: ${violations}`;
+  document.getElementById('submit-modal').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('submit-modal').style.display = 'none';
+}
+
+function confirmSubmit() {
+  closeModal();
+  submitted = true;
+  stopTimer();
+  finalDate = new Date().toISOString().slice(0, 10);
+
+  if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+
+  setTimeout(() => {
+    generatePDF(true);
+    setTimeout(() => showResultScreen(), 400);
+  }, 300);
+}
+
+// ===== RESULT SCREEN =====
+function showResultScreen() {
+  document.getElementById('practice-screen').style.display = 'none';
+  const rs = document.getElementById('result-screen');
+  rs.style.display = 'flex';
+
+  document.getElementById('res-name').textContent = studentName;
+  document.getElementById('res-date').textContent = finalDate;
+  document.getElementById('res-time').textContent = formatTime(timerSeconds);
+  document.getElementById('res-violations').textContent = `Tab switches: ${violations}`;
+
+  const answer = document.getElementById('studentAnswer').value;
+  document.getElementById('res-answer').textContent = answer || '(No answer pasted)';
+
+  const errors = getErrorData();
+  document.getElementById('res-error-count').textContent = errors.length;
+  const tbody = document.getElementById('res-errors-body');
+  tbody.innerHTML = '';
+
+  if (errors.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--gray-400);padding:20px;font-style:italic;">No errors recorded</td></tr>';
+  } else {
+    errors.forEach((e, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${i + 1}</td>
+        <td class="cell-mistake">${e.mistake || '—'}</td>
+        <td class="cell-correct">${e.correct || '—'}</td>
+        <td class="cell-spelling">${e.spelling || '—'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById('success-banner').style.display = 'block';
+}
+
+// ===== COPY =====
+function copyResults() {
+  const answer = document.getElementById('studentAnswer').value;
+  const errors = getErrorData();
+  let text = `EDUNEST — Dictation Check Report\nStudent: ${studentName}\nDate: ${finalDate}\nTime Spent: ${formatTime(timerSeconds)}\nViolations: ${violations}\n\n--- YOUR ANSWER ---\n${answer || '(No answer)'}\n\n--- ERROR CORRECTIONS ---\n`;
+  if (errors.length === 0) {
+    text += 'No errors recorded.\n';
+  } else {
+    errors.forEach((e, i) => {
+      text += `${i + 1}. Mistake: "${e.mistake}" → Correct: "${e.correct}" | Misspelled: "${e.spelling}"\n`;
+    });
+  }
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = '📋 Copy Report', 2000);
+  });
+}
+
+// ===== PDF =====
+function sanitizeName(name) {
+  return name.replace(/[^a-zA-Z0-9]/g, '_');
+}
+
+function generatePDF(isAuto) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  const pw = doc.internal.pageSize.getWidth();
+  const ph = doc.internal.pageSize.getHeight();
+  const margin = 36;
+  const contentW = pw - margin * 2;
+
+  // Red header banner
+  doc.setFillColor(230, 57, 70);
+  doc.rect(0, 0, pw, 80, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(22);
+  doc.setTextColor(255, 255, 255);
+  doc.text('EDUNEST', margin, 36);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(11);
+  doc.setTextColor(255, 220, 220);
+  doc.text('Dictation Check — Report', margin, 58);
+
+  // Date on right
+  doc.setFontSize(9);
+  doc.text(new Date().toLocaleString(), pw - margin, 58, { align: 'right' });
+
+  // Meta section
+  let y = 106;
+  doc.setTextColor(75, 85, 99);
+  doc.setFontSize(11);
+  const meta = [
+    ['Student:', studentName],
+    ['Date:', finalDate || new Date().toISOString().slice(0, 10)],
+    ['Time Spent:', formatTime(timerSeconds)],
+    ['Tab Switches / Focus Losses:', String(violations)],
+  ];
+  meta.forEach(([label, val]) => {
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(31, 41, 55);
+    doc.text(label, margin, y);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(75, 85, 99);
+    doc.text(val, 220, y);
+    y += 20;
+  });
+
+  // Word count
+  const answer = document.getElementById('studentAnswer').value.trim();
+  const wordCount = answer ? answer.split(/\s+/).length : 0;
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(31, 41, 55);
+  doc.text('Word Count:', margin, y);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(75, 85, 99);
+  doc.text(String(wordCount), 220, y);
+  y += 12;
+
+  // Separator
+  y += 8;
+  doc.setDrawColor(229, 231, 235);
+  doc.setLineWidth(1);
+  doc.line(margin, y, pw - margin, y);
+  y += 18;
+
+  // Student answer
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(31, 41, 55);
+  doc.text('Student Answer', margin, y);
+  y += 16;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(55, 55, 55);
+  const answerLines = doc.splitTextToSize(answer || '(No answer pasted)', contentW);
+  for (let i = 0; i < answerLines.length; i++) {
+    if (y > ph - 60) { doc.addPage(); y = 40; }
+    doc.text(answerLines[i], margin, y);
+    y += 14;
+  }
+
+  // Separator
+  y += 10;
+  if (y > ph - 100) { doc.addPage(); y = 40; }
+  doc.setDrawColor(229, 231, 235);
+  doc.line(margin, y, pw - margin, y);
+  y += 18;
+
+  // Error Corrections Table
+  const errors = getErrorData();
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(31, 41, 55);
+  doc.text(`Error Corrections (${errors.length})`, margin, y);
+  y += 18;
+
+  if (errors.length === 0) {
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(10);
+    doc.setTextColor(156, 163, 175);
+    doc.text('No errors recorded.', margin, y);
+    y += 20;
+  } else {
+    // Table header
+    const colW = [30, (contentW - 30) / 3, (contentW - 30) / 3, (contentW - 30) / 3];
+    const colX = [margin, margin + colW[0], margin + colW[0] + colW[1], margin + colW[0] + colW[1] + colW[2]];
+
+    doc.setFillColor(243, 244, 246);
+    doc.rect(margin, y - 10, contentW, 18, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(107, 114, 128);
+    doc.text('#', colX[0] + 10, y);
+    doc.text('YOUR MISTAKE', colX[1] + 6, y);
+    doc.text('CORRECT FORM', colX[2] + 6, y);
+    doc.text('MISSPELLED WORDS', colX[3] + 6, y);
+    y += 16;
+
+    doc.setFontSize(10);
+    errors.forEach((e, idx) => {
+      if (y > ph - 50) { doc.addPage(); y = 40; }
+
+      if (idx % 2 === 0) {
+        doc.setFillColor(249, 250, 251);
+        doc.rect(margin, y - 10, contentW, 18, 'F');
+      }
+
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(156, 163, 175);
+      doc.text(String(idx + 1), colX[0] + 10, y);
+
+      doc.setTextColor(230, 57, 70);
+      doc.setFont('helvetica', 'bold');
+      doc.text(e.mistake || '—', colX[1] + 6, y);
+
+      doc.setTextColor(34, 165, 91);
+      doc.text(e.correct || '—', colX[2] + 6, y);
+
+      doc.setTextColor(245, 158, 11);
+      doc.text(e.spelling || '—', colX[3] + 6, y);
+
+      y += 18;
+    });
+  }
+
+  // Footer
+  y = ph - 30;
+  doc.setFontSize(9);
+  doc.setTextColor(156, 163, 175);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Generated by EDUNEST Dictation Check Platform', pw / 2, y, { align: 'center' });
+
+  doc.save(`EDUNEST_DictationCheck_${sanitizeName(studentName)}_${finalDate || new Date().toISOString().slice(0,10)}.pdf`);
+}
+</script>
+</body>
+</html>
